@@ -10,731 +10,386 @@
 <link rel="manifest" href="manifest.json">
 <title>Codelix</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root {
-  --bg: #060612;
-  --surface: rgba(255,255,255,0.05);
-  --surface2: rgba(255,255,255,0.08);
-  --border: rgba(255,255,255,0.09);
-  --accent: #00f0ff;
-  --accent2: #7000ff;
-  --accent3: #ff006e;
-  --text: #dde1f5;
-  --muted: #4a4d6a;
-  --code-bg: rgba(0,0,10,0.6);
-  --danger: #ff4d6d;
-  --radius: 14px;
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-top: env(safe-area-inset-top, 0px);
+  --bg:#060612; --surface:rgba(255,255,255,0.05); --surface2:rgba(255,255,255,0.08);
+  --border:rgba(255,255,255,0.09); --accent:#00f0ff; --accent2:#7000ff; --accent3:#ff006e;
+  --gold:#f5c842; --text:#dde1f5; --muted:#4a4d6a; --code-bg:rgba(0,0,10,0.6);
+  --danger:#ff4d6d; --success:#00f0a0; --radius:14px;
+  --safe-bottom:env(safe-area-inset-bottom,0px); --safe-top:env(safe-area-inset-top,0px);
 }
-
-* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-
-html, body {
-  height: 100%;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 14px;
-  overscroll-behavior: none;
-}
-
-/* ── ANIMATED CANVAS BACKGROUND ── */
-#bgCanvas {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.bg-glow {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 70% 50% at 15% 15%, rgba(112,0,255,0.10) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 70% at 85% 85%, rgba(0,240,255,0.07) 0%, transparent 60%),
-    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(255,0,110,0.04) 0%, transparent 70%);
-  animation: bgPulse 8s ease-in-out infinite alternate;
-}
-
-@keyframes bgPulse {
-  from { opacity: 0.7; }
-  to   { opacity: 1; }
-}
-
-/* ── APP SHELL ── */
-#app {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  height: 100dvh;
-}
-
-/* ── HEADER ── */
-header {
-  padding: calc(var(--safe-top) + 12px) 16px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: rgba(6,6,18,0.85);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.logo-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent2), var(--accent));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 17px;
-  box-shadow: 0 0 16px rgba(0,240,255,0.25);
-  flex-shrink: 0;
-}
-
-.logo-text {
-  font-family: 'Orbitron', monospace;
-  font-size: 1.15rem;
-  font-weight: 900;
-  letter-spacing: 1px;
-  background: linear-gradient(90deg, var(--accent), #a78fff);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.logo-badge {
-  font-size: 0.58rem;
-  background: rgba(0,240,255,0.1);
-  border: 1px solid rgba(0,240,255,0.2);
-  color: var(--accent);
-  border-radius: 4px;
-  padding: 2px 6px;
-  letter-spacing: 0.5px;
-  margin-left: 4px;
-  -webkit-text-fill-color: var(--accent);
-}
-
-.hdr-actions { display: flex; gap: 8px; }
-
-.icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s;
-  font-size: 16px;
-}
-.icon-btn:active { transform: scale(0.92); background: var(--surface2); color: var(--accent); }
-
-/* ── SCREENS ── */
-.screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
-.screen.active { display: flex; }
-
-/* ── SETUP SCREEN ── */
-#setupScreen {
-  align-items: center;
-  justify-content: center;
-  padding: 32px 24px;
-  gap: 28px;
-  animation: fadeUp 0.5s ease;
-}
-
-.setup-hero {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.hero-icon {
-  width: 80px;
-  height: 80px;
-  border-radius: 24px;
-  background: linear-gradient(135deg, rgba(112,0,255,0.3), rgba(0,240,255,0.2));
-  border: 1px solid rgba(0,240,255,0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 38px;
-  box-shadow: 0 0 40px rgba(0,240,255,0.1), 0 0 80px rgba(112,0,255,0.1);
-  animation: heroFloat 4s ease-in-out infinite;
-}
-
-@keyframes heroFloat {
-  0%,100% { transform: translateY(0); }
-  50%      { transform: translateY(-8px); }
-}
-
-.setup-hero h1 {
-  font-family: 'Orbitron', monospace;
-  font-size: 1.6rem;
-  font-weight: 900;
-  background: linear-gradient(135deg, var(--text), var(--accent));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.setup-hero p {
-  color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.7;
-  max-width: 300px;
-  text-align: center;
-}
-
-.setup-card {
-  width: 100%;
-  max-width: 380px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.field-label {
-  font-size: 0.68rem;
-  color: var(--accent);
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.api-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.api-input {
-  flex: 1;
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.78rem;
-  color: var(--text);
-  outline: none;
-  transition: border-color 0.2s;
-  min-width: 0;
-}
-.api-input:focus { border-color: var(--accent); }
-.api-input::placeholder { color: var(--muted); }
-
-.dot {
-  width: 10px; height: 10px;
-  border-radius: 50%;
-  background: var(--muted);
-  flex-shrink: 0;
-  transition: all 0.3s;
-}
-.dot.ok  { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-.dot.bad { background: var(--danger); }
-
-.start-btn {
-  width: 100%;
-  padding: 14px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent2), var(--accent));
-  border: none;
-  color: #fff;
-  font-family: 'Orbitron', monospace;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 4px 24px rgba(0,240,255,0.2);
-}
-.start-btn:active { transform: scale(0.97); }
-
-.setup-note {
-  font-size: 0.68rem;
-  color: var(--muted);
-  text-align: center;
-  line-height: 1.6;
-}
-.setup-note a { color: var(--accent); text-decoration: none; }
-
-/* ── CHAT SCREEN ── */
-#chatScreen { animation: fadeUp 0.3s ease; }
-
-/* Messages */
-#messages {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 16px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
-}
-
-#messages::-webkit-scrollbar { display: none; }
-
-/* Welcome inside chat */
-.chat-welcome {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  gap: 12px;
-  padding: 40px 20px;
-  text-align: center;
-  animation: fadeUp 0.5s ease;
-}
-
-.chat-welcome .w-icon {
-  font-size: 42px;
-  animation: heroFloat 4s ease-in-out infinite;
-}
-
-.chat-welcome h2 {
-  font-family: 'Orbitron', monospace;
-  font-size: 1.1rem;
-  font-weight: 900;
-  background: linear-gradient(90deg, var(--text), var(--accent));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.chat-welcome p {
-  color: var(--muted);
-  font-size: 0.72rem;
-  line-height: 1.7;
-  max-width: 280px;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  justify-content: center;
-  margin-top: 4px;
-}
-
-.chip {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 7px 13px;
-  font-size: 0.7rem;
-  color: var(--muted);
-  cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
-}
-.chip:active { border-color: var(--accent); color: var(--accent); background: rgba(0,240,255,0.06); }
-
-/* Message bubbles */
-.msg {
-  display: flex;
-  gap: 10px;
-  animation: slideUp 0.25s ease;
-}
-.msg.user { flex-direction: row-reverse; }
-
-.av {
-  width: 30px; height: 30px;
-  border-radius: 9px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 700;
-  align-self: flex-end;
-}
-.av.ai   { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: #fff; }
-.av.user { background: linear-gradient(135deg, var(--accent), #00d4aa); color: #000; }
-
-.bubble {
-  max-width: 82%;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px 14px 14px 4px;
-  padding: 11px 13px;
-  font-size: 0.8rem;
-  line-height: 1.7;
-  word-break: break-word;
-}
-
-.msg.user .bubble {
-  border-radius: 14px 14px 4px 14px;
-  background: rgba(0,240,255,0.07);
-  border-color: rgba(0,240,255,0.18);
-}
-
-/* Code inside bubbles */
-.code-block {
-  margin: 10px 0;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,0.07);
-}
-
-.code-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px;
-  background: rgba(255,255,255,0.05);
-  border-bottom: 1px solid rgba(255,255,255,0.06);
-}
-
-.code-lang {
-  font-size: 0.62rem;
-  color: var(--accent);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-.code-btns { display: flex; gap: 5px; }
-
-.cbtn {
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 5px;
-  padding: 3px 9px;
-  font-size: 0.62rem;
-  font-family: 'JetBrains Mono', monospace;
-  color: var(--muted);
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.cbtn:active { background: var(--accent); color: #000; border-color: var(--accent); }
-
-pre {
-  background: var(--code-bg);
-  padding: 12px;
-  overflow-x: auto;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  line-height: 1.6;
-  color: #c8d3e0;
-}
-
-.bubble code {
-  background: rgba(0,240,255,0.07);
-  border: 1px solid rgba(0,240,255,0.12);
-  border-radius: 4px;
-  padding: 1px 5px;
-  font-size: 0.78em;
-  color: var(--accent);
-}
-
-/* Thinking */
-.thinking-bubble {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 0.72rem;
-  padding: 10px 13px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px 14px 14px 4px;
-}
-
-.dots span {
-  display: inline-block;
-  width: 5px; height: 5px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: dotBounce 1.2s infinite;
-  margin-right: 2px;
-}
-.dots span:nth-child(2) { animation-delay: 0.2s; }
-.dots span:nth-child(3) { animation-delay: 0.4s; }
-
-/* Error */
-.err-bubble {
-  font-size: 0.75rem;
-  color: var(--danger);
-  background: rgba(255,77,109,0.08);
-  border: 1px solid rgba(255,77,109,0.2);
-  border-radius: 10px;
-  padding: 10px 12px;
-}
-
-/* ── INPUT BAR ── */
-.input-bar {
-  padding: 10px 12px calc(10px + var(--safe-bottom));
-  background: rgba(6,6,18,0.9);
-  backdrop-filter: blur(20px);
-  border-top: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.input-wrap {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 8px 8px 8px 14px;
-  transition: border-color 0.2s;
-}
-.input-wrap:focus-within { border-color: rgba(0,240,255,0.35); }
-
-#msgInput {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  resize: none;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.82rem;
-  color: var(--text);
-  line-height: 1.5;
-  max-height: 120px;
-  min-height: 22px;
-  padding: 2px 0;
-}
-#msgInput::placeholder { color: var(--muted); }
-
-.send-btn {
-  width: 38px; height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent2), var(--accent));
-  border: none;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.2s;
-  box-shadow: 0 2px 12px rgba(0,240,255,0.2);
-}
-.send-btn:active { transform: scale(0.9); }
-.send-btn:disabled { background: var(--surface2); box-shadow: none; }
-.send-btn svg { width: 16px; height: 16px; }
-
-/* ── BOTTOM NAV ── */
-.bottom-nav {
-  display: flex;
-  background: rgba(6,6,18,0.95);
-  border-top: 1px solid var(--border);
-  padding-bottom: var(--safe-bottom);
-  flex-shrink: 0;
-}
-
-.nav-btn {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 4px;
-  gap: 4px;
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.58rem;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.nav-btn.active { color: var(--accent); }
-.nav-btn .nav-icon { font-size: 18px; }
-
-/* ── SETTINGS SCREEN ── */
-#settingsScreen {
-  overflow-y: auto;
-  padding: 20px 16px calc(20px + var(--safe-bottom));
-  gap: 16px;
-  -webkit-overflow-scrolling: touch;
-}
-
-.settings-section {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
-.settings-title {
-  font-size: 0.62rem;
-  color: var(--accent);
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  padding: 12px 16px 8px;
-  border-bottom: 1px solid var(--border);
-}
-
-.settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--border);
-  gap: 12px;
-}
-.settings-row:last-child { border-bottom: none; }
-
-.row-label {
-  font-size: 0.78rem;
-  color: var(--text);
-  flex: 1;
-}
-.row-sub {
-  font-size: 0.65rem;
-  color: var(--muted);
-  margin-top: 2px;
-}
-
-.settings-input {
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  color: var(--text);
-  outline: none;
-  width: 160px;
-  transition: border-color 0.2s;
-}
-.settings-input:focus { border-color: var(--accent); }
-
-.danger-btn {
-  width: 100%;
-  padding: 13px;
-  border-radius: 10px;
-  background: rgba(255,77,109,0.08);
-  border: 1px solid rgba(255,77,109,0.2);
-  color: var(--danger);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.78rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.danger-btn:active { background: rgba(255,77,109,0.15); }
-
-.version-tag {
-  text-align: center;
-  font-size: 0.65rem;
-  color: var(--muted);
-  padding: 8px;
-}
-
-/* ── TOAST ── */
-.toast {
-  position: fixed;
-  bottom: 90px;
-  left: 50%;
-  transform: translateX(-50%) translateY(10px);
-  background: rgba(0,240,255,0.1);
-  border: 1px solid rgba(0,240,255,0.25);
-  border-radius: 20px;
-  padding: 9px 18px;
-  font-size: 0.75rem;
-  color: var(--accent);
-  opacity: 0;
-  transition: all 0.3s;
-  pointer-events: none;
-  z-index: 999;
-  white-space: nowrap;
-}
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-/* ── ANIMATIONS ── */
-@keyframes fadeUp  { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
-@keyframes slideUp { from { opacity:0; transform:translateY(8px);  } to { opacity:1; transform:translateY(0); } }
-@keyframes dotBounce {
-  0%,60%,100% { transform: translateY(0); }
-  30%          { transform: translateY(-5px); }
-}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:14px;overscroll-behavior:none;}
+
+/* BG */
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.bg-glow{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 15% 15%,rgba(112,0,255,0.10) 0%,transparent 60%),
+  radial-gradient(ellipse 50% 70% at 85% 85%,rgba(0,240,255,0.07) 0%,transparent 60%),
+  radial-gradient(ellipse 40% 40% at 50% 50%,rgba(255,0,110,0.04) 0%,transparent 70%);
+  animation:bgPulse 8s ease-in-out infinite alternate;}
+@keyframes bgPulse{from{opacity:0.7}to{opacity:1}}
+
+/* APP */
+#app{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;height:100dvh;}
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* HEADER */
+header{padding:calc(var(--safe-top) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between;background:rgba(6,6,18,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);flex-shrink:0;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 16px rgba(0,240,255,0.25);flex-shrink:0;}
+.logo-text{font-family:'Orbitron',monospace;font-size:1.15rem;font-weight:900;letter-spacing:1px;background:linear-gradient(90deg,var(--accent),#a78fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-badge{font-size:0.58rem;background:rgba(0,240,255,0.1);border:1px solid rgba(0,240,255,0.2);color:var(--accent);border-radius:4px;padding:2px 6px;-webkit-text-fill-color:var(--accent);}
+.hdr-actions{display:flex;gap:8px;}
+.icon-btn{width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s;font-size:16px;}
+.icon-btn:active{transform:scale(0.92);color:var(--accent);}
+
+/* ── LANDING SCREEN ── */
+#landingScreen{align-items:center;justify-content:center;padding:32px 24px;gap:28px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.landing-hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;}
+.hero-icon{width:90px;height:90px;border-radius:26px;background:linear-gradient(135deg,rgba(112,0,255,0.3),rgba(0,240,255,0.2));border:1px solid rgba(0,240,255,0.2);display:flex;align-items:center;justify-content:center;font-size:42px;box-shadow:0 0 40px rgba(0,240,255,0.12),0 0 80px rgba(112,0,255,0.1);animation:heroFloat 4s ease-in-out infinite;}
+@keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.landing-hero h1{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;background:linear-gradient(135deg,var(--text),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.landing-hero p{color:var(--muted);font-size:0.78rem;line-height:1.7;max-width:300px;}
+.landing-features{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px;}
+.feat-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+.feat-icon{font-size:20px;flex-shrink:0;}
+.feat-text{font-size:0.75rem;color:var(--text);line-height:1.4;}
+.feat-text span{color:var(--muted);font-size:0.68rem;display:block;margin-top:2px;}
+.landing-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px;}
+.btn-primary{width:100%;padding:15px;border-radius:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;color:#fff;font-family:'Orbitron',monospace;font-size:0.88rem;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 24px rgba(0,240,255,0.2);}
+.btn-primary:active{transform:scale(0.97);}
+.btn-secondary{width:100%;padding:14px;border-radius:12px;background:transparent;border:1px solid var(--border);color:var(--text);font-family:'Orbitron',monospace;font-size:0.88rem;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all 0.2s;}
+.btn-secondary:active{border-color:var(--accent);color:var(--accent);}
+.landing-note{font-size:0.65rem;color:var(--muted);text-align:center;}
+
+/* ── AUTH SCREEN ── */
+#authScreen{align-items:center;justify-content:center;padding:24px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.auth-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:20px;}
+.auth-back{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:0.75rem;cursor:pointer;margin-bottom:4px;}
+.auth-back:active{color:var(--accent);}
+.auth-title{font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:900;background:linear-gradient(135deg,var(--text),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.auth-sub{font-size:0.72rem;color:var(--muted);line-height:1.6;margin-top:-10px;}
+.auth-form{display:flex;flex-direction:column;gap:14px;}
+.field-group{display:flex;flex-direction:column;gap:6px;}
+.field-label{font-size:0.65rem;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;}
+.auth-input{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:13px 14px;font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--text);outline:none;transition:border-color 0.2s;width:100%;}
+.auth-input:focus{border-color:var(--accent);}
+.auth-input::placeholder{color:var(--muted);}
+.auth-btn{width:100%;padding:15px;border-radius:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;color:#fff;font-family:'Orbitron',monospace;font-size:0.88rem;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 24px rgba(0,240,255,0.2);}
+.auth-btn:active{transform:scale(0.97);}
+.auth-btn:disabled{background:var(--surface2);box-shadow:none;color:var(--muted);}
+.auth-divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:0.65rem;}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.auth-switch{text-align:center;font-size:0.72rem;color:var(--muted);}
+.auth-switch a{color:var(--accent);cursor:pointer;text-decoration:none;}
+.auth-error{background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:8px;padding:10px 12px;font-size:0.72rem;color:var(--danger);display:none;}
+.auth-error.show{display:block;}
+
+/* ── DASHBOARD SCREEN ── */
+#dashScreen{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(16px + var(--safe-bottom));gap:16px;}
+.dash-welcome{background:linear-gradient(135deg,rgba(112,0,255,0.15),rgba(0,240,255,0.08));border:1px solid rgba(0,240,255,0.15);border-radius:18px;padding:20px;}
+.dash-welcome-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.dash-greeting{font-family:'Orbitron',monospace;font-size:0.95rem;font-weight:900;background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.dash-plan-badge{font-size:0.62rem;padding:4px 10px;border-radius:20px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;}
+.badge-free{background:rgba(255,255,255,0.07);color:var(--muted);border:1px solid var(--border);}
+.badge-pro{background:rgba(0,240,255,0.1);color:var(--accent);border:1px solid rgba(0,240,255,0.25);}
+.badge-premium{background:rgba(245,200,66,0.1);color:var(--gold);border:1px solid rgba(245,200,66,0.25);}
+.dash-email{font-size:0.72rem;color:var(--muted);}
+.dash-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.stat-box{background:rgba(0,0,0,0.2);border-radius:10px;padding:12px;text-align:center;}
+.stat-val{font-family:'Orbitron',monospace;font-size:1.3rem;font-weight:900;color:var(--accent);}
+.stat-label{font-size:0.62rem;color:var(--muted);margin-top:2px;}
+.dash-section-title{font-size:0.65rem;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+.dash-actions{display:flex;flex-direction:column;gap:10px;}
+.dash-action-btn{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;transition:all 0.2s;width:100%;text-align:left;}
+.dash-action-btn:active{border-color:var(--accent);background:rgba(0,240,255,0.04);}
+.action-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.action-icon.cyan{background:rgba(0,240,255,0.1);}
+.action-icon.purple{background:rgba(112,0,255,0.15);}
+.action-icon.gold{background:rgba(245,200,66,0.1);}
+.action-icon.pink{background:rgba(255,0,110,0.1);}
+.action-text{flex:1;}
+.action-title{font-size:0.82rem;color:var(--text);font-weight:600;margin-bottom:2px;}
+.action-sub{font-size:0.65rem;color:var(--muted);}
+.action-arrow{color:var(--muted);font-size:16px;}
+.dash-upgrade{background:linear-gradient(135deg,rgba(245,200,66,0.08),rgba(255,0,110,0.05));border:1px solid rgba(245,200,66,0.2);border-radius:14px;padding:16px;display:flex;align-items:center;gap:14px;}
+.upgrade-text{flex:1;}
+.upgrade-title{font-size:0.82rem;color:var(--gold);font-weight:700;margin-bottom:4px;}
+.upgrade-sub{font-size:0.65rem;color:var(--muted);line-height:1.5;}
+.upgrade-btn{background:linear-gradient(135deg,#f5c842,#ff8c00);border:none;border-radius:9px;padding:9px 14px;font-family:'Orbitron',monospace;font-size:0.65rem;font-weight:700;color:#000;cursor:pointer;white-space:nowrap;}
+
+/* CHAT SCREEN */
+#chatScreen{animation:fadeUp 0.3s ease;}
+#messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 14px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;}
+#messages::-webkit-scrollbar{display:none;}
+.chat-welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;padding:40px 20px;text-align:center;animation:fadeUp 0.5s ease;}
+.chat-welcome .w-icon{font-size:42px;animation:heroFloat 4s ease-in-out infinite;}
+.chat-welcome h2{font-family:'Orbitron',monospace;font-size:1.1rem;font-weight:900;background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.chat-welcome p{color:var(--muted);font-size:0.72rem;line-height:1.7;max-width:280px;}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:4px;}
+.chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:7px 13px;font-size:0.7rem;color:var(--muted);cursor:pointer;white-space:nowrap;}
+.chip:active{border-color:var(--accent);color:var(--accent);}
+.plan-banner{margin:0 14px 8px;padding:10px 14px;background:rgba(245,200,66,0.07);border:1px solid rgba(245,200,66,0.2);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.plan-banner-text{font-size:0.72rem;color:var(--gold);}
+.plan-banner-btn{background:var(--gold);border:none;border-radius:7px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:0.68rem;font-weight:700;color:#000;cursor:pointer;white-space:nowrap;}
+.msg{display:flex;gap:10px;animation:slideUp 0.25s ease;}
+.msg.user{flex-direction:row-reverse;}
+.av{width:30px;height:30px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;align-self:flex-end;}
+.av.ai{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;}
+.av.user{background:linear-gradient(135deg,var(--accent),#00d4aa);color:#000;}
+.bubble{max-width:82%;background:var(--surface);border:1px solid var(--border);border-radius:14px 14px 14px 4px;padding:11px 13px;font-size:0.8rem;line-height:1.7;word-break:break-word;}
+.msg.user .bubble{border-radius:14px 14px 4px 14px;background:rgba(0,240,255,0.07);border-color:rgba(0,240,255,0.18);}
+.code-block{margin:10px 0;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.07);}
+.code-top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:rgba(255,255,255,0.05);border-bottom:1px solid rgba(255,255,255,0.06);}
+.code-lang{font-size:0.62rem;color:var(--accent);letter-spacing:1px;text-transform:uppercase;}
+.code-btns{display:flex;gap:5px;}
+.cbtn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:5px;padding:3px 9px;font-size:0.62rem;font-family:'JetBrains Mono',monospace;color:var(--muted);cursor:pointer;}
+.cbtn:active{background:var(--accent);color:#000;}
+pre{background:var(--code-bg);padding:12px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:0.72rem;line-height:1.6;color:#c8d3e0;}
+.bubble code{background:rgba(0,240,255,0.07);border:1px solid rgba(0,240,255,0.12);border-radius:4px;padding:1px 5px;font-size:0.78em;color:var(--accent);}
+.thinking-bubble{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:0.72rem;padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:14px 14px 14px 4px;}
+.dots span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);animation:dotBounce 1.2s infinite;margin-right:2px;}
+.dots span:nth-child(2){animation-delay:0.2s}.dots span:nth-child(3){animation-delay:0.4s}
+.err-bubble{font-size:0.75rem;color:var(--danger);background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:10px;padding:10px 12px;}
+.input-bar{padding:10px 12px calc(10px + var(--safe-bottom));background:rgba(6,6,18,0.9);backdrop-filter:blur(20px);border-top:1px solid var(--border);flex-shrink:0;}
+.input-wrap{display:flex;align-items:flex-end;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:8px 8px 8px 14px;transition:border-color 0.2s;}
+.input-wrap:focus-within{border-color:rgba(0,240,255,0.35);}
+#msgInput{flex:1;background:transparent;border:none;outline:none;resize:none;font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--text);line-height:1.5;max-height:120px;min-height:22px;padding:2px 0;}
+#msgInput::placeholder{color:var(--muted);}
+.send-btn{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all 0.2s;box-shadow:0 2px 12px rgba(0,240,255,0.2);}
+.send-btn:active{transform:scale(0.9);}
+.send-btn:disabled{background:var(--surface2);box-shadow:none;}
+.send-btn svg{width:16px;height:16px;}
+
+/* PRICING */
+#pricingScreen{overflow-y:auto;padding:20px 16px calc(20px + var(--safe-bottom));gap:0;-webkit-overflow-scrolling:touch;}
+.pricing-header{text-align:center;padding:10px 0 24px;}
+.pricing-header h2{font-family:'Orbitron',monospace;font-size:1.3rem;font-weight:900;background:linear-gradient(90deg,var(--accent),#a78fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;}
+.pricing-header p{color:var(--muted);font-size:0.72rem;line-height:1.6;}
+.plan-cards{display:flex;flex-direction:column;gap:14px;}
+.plan-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;position:relative;overflow:hidden;}
+.plan-card.popular{border-color:rgba(0,240,255,0.35);background:linear-gradient(135deg,rgba(0,240,255,0.05),rgba(112,0,255,0.05));}
+.plan-card.premium-card{border-color:rgba(245,200,66,0.35);background:linear-gradient(135deg,rgba(245,200,66,0.05),rgba(255,0,110,0.05));}
+.popular-badge{position:absolute;top:14px;right:14px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-size:0.6rem;font-weight:700;letter-spacing:1px;padding:3px 10px;border-radius:20px;}
+.premium-badge{position:absolute;top:14px;right:14px;background:linear-gradient(135deg,#f5c842,#ff8c00);color:#000;font-size:0.6rem;font-weight:700;letter-spacing:1px;padding:3px 10px;border-radius:20px;}
+.plan-name{font-family:'Orbitron',monospace;font-size:0.85rem;font-weight:700;letter-spacing:1px;margin-bottom:6px;}
+.plan-card.popular .plan-name{color:var(--accent);}
+.plan-card.premium-card .plan-name{color:var(--gold);}
+.plan-price{margin-bottom:16px;}
+.plan-amount{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;line-height:1;}
+.plan-period{font-size:0.68rem;color:var(--muted);margin-top:2px;}
+.plan-card.popular .plan-amount{color:var(--accent);}
+.plan-card.premium-card .plan-amount{color:var(--gold);}
+.plan-features{list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.plan-features li{font-size:0.75rem;color:var(--text);display:flex;align-items:flex-start;gap:8px;line-height:1.4;}
+.plan-features li .fi{flex-shrink:0;font-size:14px;margin-top:1px;}
+.plan-features li.locked{color:var(--muted);}
+.plan-btn{width:100%;padding:13px;border-radius:12px;border:none;font-family:'Orbitron',monospace;font-size:0.78rem;font-weight:700;letter-spacing:0.5px;cursor:pointer;transition:all 0.2s;}
+.plan-btn.free-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);}
+.plan-btn.pro-btn{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;box-shadow:0 4px 20px rgba(0,240,255,0.2);}
+.plan-btn.pro-btn:active{transform:scale(0.97);}
+.plan-btn.premium-btn{background:linear-gradient(135deg,#f5c842,#ff8c00);color:#000;box-shadow:0 4px 20px rgba(245,200,66,0.25);}
+.plan-btn.premium-btn:active{transform:scale(0.97);}
+.plan-divider{text-align:center;padding:10px 0;color:var(--muted);font-size:0.65rem;}
+.stripe-note{text-align:center;font-size:0.65rem;color:var(--muted);padding:16px 0 4px;}
+
+/* SETTINGS */
+#settingsScreen{overflow-y:auto;padding:20px 16px calc(20px + var(--safe-bottom));gap:16px;-webkit-overflow-scrolling:touch;}
+.settings-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.settings-title{font-size:0.62rem;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;padding:12px 16px 8px;border-bottom:1px solid var(--border);}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--border);gap:12px;}
+.settings-row:last-child{border-bottom:none;}
+.row-label{font-size:0.78rem;color:var(--text);flex:1;}
+.row-sub{font-size:0.65rem;color:var(--muted);margin-top:2px;}
+.danger-btn{width:100%;padding:13px;border-radius:10px;background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);color:var(--danger);font-family:'JetBrains Mono',monospace;font-size:0.78rem;cursor:pointer;}
+.version-tag{text-align:center;font-size:0.65rem;color:var(--muted);padding:8px;}
+
+/* BOTTOM NAV */
+.bottom-nav{display:flex;background:rgba(6,6,18,0.95);border-top:1px solid var(--border);padding-bottom:var(--safe-bottom);flex-shrink:0;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;gap:4px;background:none;border:none;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:0.58rem;letter-spacing:0.5px;cursor:pointer;}
+.nav-btn.active{color:var(--accent);}
+.nav-btn .nav-icon{font-size:18px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+.modal-overlay.show{opacity:1;pointer-events:all;}
+.modal{width:100%;max-width:480px;background:#0d0d1f;border:1px solid var(--border);border-radius:20px 20px 0 0;padding:24px 20px calc(24px + var(--safe-bottom));transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);}
+.modal-overlay.show .modal{transform:translateY(0);}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;}
+.modal-title{font-family:'Orbitron',monospace;font-size:1rem;font-weight:900;text-align:center;margin-bottom:6px;background:linear-gradient(90deg,var(--accent),#a78fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.modal-sub{text-align:center;font-size:0.72rem;color:var(--muted);margin-bottom:22px;}
+.modal-plan-row{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:20px;}
+.modal-plan-name{font-size:0.82rem;font-weight:700;}
+.modal-plan-price{font-family:'Orbitron',monospace;font-size:1rem;font-weight:900;color:var(--accent);}
+.checkout-btn{width:100%;padding:15px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-family:'Orbitron',monospace;font-size:0.88rem;font-weight:700;letter-spacing:1px;cursor:pointer;box-shadow:0 4px 24px rgba(0,240,255,0.25);margin-bottom:12px;}
+.checkout-btn:active{transform:scale(0.97);}
+.modal-cancel{width:100%;padding:10px;background:none;border:none;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:0.75rem;cursor:pointer;}
+
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(0,240,255,0.1);border:1px solid rgba(0,240,255,0.25);border-radius:20px;padding:9px 18px;font-size:0.75rem;color:var(--accent);opacity:0;transition:all 0.3s;pointer-events:none;z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* SPINNER */
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block;margin-right:8px;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dotBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
 </style>
 </head>
 <body>
-
-<!-- Animated canvas background -->
 <canvas id="bgCanvas"></canvas>
 <div class="bg-glow"></div>
 
 <div id="app">
-  <!-- ── HEADER ── -->
+  <!-- HEADER -->
   <header>
     <div class="logo">
       <div class="logo-mark">⚡</div>
       <span class="logo-text">CODELIX</span>
       <span class="logo-badge">AI</span>
     </div>
-    <div class="hdr-actions">
-      <button class="icon-btn" onclick="exportChat()" title="Export">
+    <div class="hdr-actions" id="hdrActions">
+      <button class="icon-btn" id="hdrExport" onclick="exportChat()" style="display:none" title="Export">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
       </button>
-      <button class="icon-btn" onclick="newChat()" title="New Chat">
+      <button class="icon-btn" id="hdrNew" onclick="newChat()" style="display:none" title="New Chat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg>
       </button>
     </div>
   </header>
 
-  <!-- ── SETUP SCREEN ── -->
-  <div class="screen active" id="setupScreen">
-    <div class="setup-hero">
+  <!-- LANDING -->
+  <div class="screen active" id="landingScreen">
+    <div class="landing-hero">
       <div class="hero-icon">⚡</div>
       <h1>CODELIX</h1>
-      <p>Your AI coding agent. Powered by Claude — builds apps, fixes bugs, writes any code in any language.</p>
+      <p>Your AI coding agent. Builds full apps, fixes bugs, writes any code — powered by Claude.</p>
     </div>
-
-    <div class="setup-card">
-      <div>
-        <div class="field-label">Anthropic API Key</div>
-        <div class="api-row">
-          <input type="password" class="api-input" id="setupKey"
-            placeholder="sk-ant-api03-..."
-            oninput="validateKey(this.value)"
-          />
-          <div class="dot" id="keyDot"></div>
-        </div>
+    <div class="landing-features">
+      <div class="feat-row">
+        <div class="feat-icon">🤖</div>
+        <div class="feat-text">Claude Code AI<span>Autonomous coding agent that ships complete apps</span></div>
       </div>
-      <button class="start-btn" onclick="startApp()">START CODING →</button>
-      <p class="setup-note">
-        Get your free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
-        Your key is stored only on this device.
+      <div class="feat-row">
+        <div class="feat-icon">⚡</div>
+        <div class="feat-text">Any Language<span>React, Python, Node, Go, SQL and more</span></div>
+      </div>
+      <div class="feat-row">
+        <div class="feat-icon">💾</div>
+        <div class="feat-text">Save & Download Code<span>Copy or save every code block instantly</span></div>
+      </div>
+    </div>
+    <div class="landing-btns">
+      <button class="btn-primary" onclick="showAuth('signup')">CREATE FREE ACCOUNT</button>
+      <button class="btn-secondary" onclick="showAuth('login')">LOG IN</button>
+    </div>
+    <p class="landing-note">Free plan includes 10 messages/day. No credit card required.</p>
+  </div>
+
+  <!-- AUTH -->
+  <div class="screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-back" onclick="showScreen('landing')">
+        ← Back
+      </div>
+      <div class="auth-title" id="authTitle">Create Account</div>
+      <p class="auth-sub" id="authSub">Join Codelix and start building with AI</p>
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-form">
+        <div class="field-group" id="nameField">
+          <div class="field-label">Full Name</div>
+          <input type="text" class="auth-input" id="authName" placeholder="Your name" autocomplete="name"/>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Email</div>
+          <input type="email" class="auth-input" id="authEmail" placeholder="you@example.com" autocomplete="email"/>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Password</div>
+          <input type="password" class="auth-input" id="authPassword" placeholder="Min. 6 characters" autocomplete="current-password"/>
+        </div>
+        <button class="auth-btn" id="authSubmitBtn" onclick="submitAuth()">CREATE ACCOUNT</button>
+      </div>
+      <div class="auth-divider">or</div>
+      <p class="auth-switch" id="authSwitch">
+        Already have an account? <a onclick="showAuth('login')">Log in</a>
       </p>
     </div>
   </div>
 
-  <!-- ── CHAT SCREEN ── -->
+  <!-- DASHBOARD -->
+  <div class="screen" id="dashScreen">
+    <div class="dash-welcome">
+      <div class="dash-welcome-top">
+        <div class="dash-greeting" id="dashGreeting">WELCOME BACK</div>
+        <div class="dash-plan-badge badge-free" id="dashPlanBadge">FREE</div>
+      </div>
+      <div class="dash-email" id="dashEmail">user@example.com</div>
+      <div class="dash-stats">
+        <div class="stat-box">
+          <div class="stat-val" id="statMsgs">0</div>
+          <div class="stat-label">Messages Today</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statLimit">10</div>
+          <div class="stat-label">Daily Limit</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-upgrade" id="dashUpgrade">
+      <div class="upgrade-text">
+        <div class="upgrade-title">⚡ Upgrade to Pro</div>
+        <div class="upgrade-sub">Unlimited messages, chat history & more from £15/mo</div>
+      </div>
+      <button class="upgrade-btn" onclick="switchTab('pricing')">UPGRADE</button>
+    </div>
+
+    <div class="dash-section-title">QUICK ACTIONS</div>
+    <div class="dash-actions">
+      <button class="dash-action-btn" onclick="switchTab('chat')">
+        <div class="action-icon cyan">💬</div>
+        <div class="action-text">
+          <div class="action-title">Start Coding</div>
+          <div class="action-sub">Chat with your AI coding agent</div>
+        </div>
+        <div class="action-arrow">›</div>
+      </button>
+      <button class="dash-action-btn" onclick="switchTab('pricing')">
+        <div class="action-icon gold">👑</div>
+        <div class="action-text">
+          <div class="action-title">View Plans</div>
+          <div class="action-sub">Upgrade for unlimited access</div>
+        </div>
+        <div class="action-arrow">›</div>
+      </button>
+      <button class="dash-action-btn" onclick="switchTab('settings')">
+        <div class="action-icon purple">⚙️</div>
+        <div class="action-text">
+          <div class="action-title">Settings</div>
+          <div class="action-sub">Account & preferences</div>
+        </div>
+        <div class="action-arrow">›</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
   <div class="screen" id="chatScreen">
+    <div id="planBanner" class="plan-banner" style="display:none">
+      <div class="plan-banner-text">⚡ Free: <span id="msgCountLabel">0</span>/10 msgs today</div>
+      <button class="plan-banner-btn" onclick="switchTab('pricing')">Upgrade</button>
+    </div>
     <div id="messages">
       <div class="chat-welcome" id="chatWelcome">
         <div class="w-icon">⚡</div>
         <h2>CODELIX</h2>
-        <p>Ask me to build an app, fix a bug, or write any code. I work like Claude Code — autonomous and thorough.</p>
+        <p>Ask me to build an app, fix a bug, or write any code.</p>
         <div class="chips">
           <div class="chip" onclick="useChip(this)">Build a React app</div>
           <div class="chip" onclick="useChip(this)">Create Python API</div>
@@ -745,15 +400,9 @@ pre {
         </div>
       </div>
     </div>
-
     <div class="input-bar">
       <div class="input-wrap">
-        <textarea id="msgInput"
-          placeholder="Ask me to build something..."
-          rows="1"
-          onkeydown="handleKey(event)"
-          oninput="autoResize(this)"
-        ></textarea>
+        <textarea id="msgInput" placeholder="Ask me to build something..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
         <button class="send-btn" id="sendBtn" onclick="send()">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
         </button>
@@ -761,59 +410,96 @@ pre {
     </div>
   </div>
 
-  <!-- ── SETTINGS SCREEN ── -->
+  <!-- PRICING -->
+  <div class="screen" id="pricingScreen">
+    <div class="pricing-header">
+      <h2>CHOOSE YOUR PLAN</h2>
+      <p>Unlock the full power of Codelix AI.<br>Cancel anytime.</p>
+    </div>
+    <div class="plan-cards">
+      <div class="plan-card">
+        <div class="plan-name">BASIC</div>
+        <div class="plan-price"><div class="plan-amount">FREE</div><div class="plan-period">Forever free</div></div>
+        <ul class="plan-features">
+          <li><span class="fi">✅</span>10 messages per day</li>
+          <li><span class="fi">✅</span>All coding languages</li>
+          <li><span class="fi">✅</span>Code copy & download</li>
+          <li class="locked"><span class="fi">🔒</span>Chat history</li>
+          <li class="locked"><span class="fi">🔒</span>Unlimited messages</li>
+          <li class="locked"><span class="fi">🔒</span>Priority AI responses</li>
+        </ul>
+        <button class="plan-btn free-btn">Current Plan</button>
+      </div>
+      <div class="plan-divider">— or upgrade —</div>
+      <div class="plan-card popular">
+        <div class="popular-badge">POPULAR</div>
+        <div class="plan-name">PRO</div>
+        <div class="plan-price"><div class="plan-amount">£15</div><div class="plan-period">per month</div></div>
+        <ul class="plan-features">
+          <li><span class="fi">✅</span>Everything in Basic</li>
+          <li><span class="fi">✅</span>Unlimited messages</li>
+          <li><span class="fi">✅</span>Full chat history</li>
+          <li><span class="fi">✅</span>Priority AI responses</li>
+          <li><span class="fi">✅</span>Export full projects</li>
+          <li class="locked"><span class="fi">🔒</span>Early access features</li>
+        </ul>
+        <button class="plan-btn pro-btn" onclick="openCheckout('pro')">Get Pro — £15/mo</button>
+      </div>
+      <div class="plan-card premium-card">
+        <div class="premium-badge">BEST VALUE</div>
+        <div class="plan-name">PREMIUM</div>
+        <div class="plan-price"><div class="plan-amount">£49</div><div class="plan-period">per month</div></div>
+        <ul class="plan-features">
+          <li><span class="fi">✅</span>Everything in Pro</li>
+          <li><span class="fi">✅</span>Early access features</li>
+          <li><span class="fi">✅</span>Multi-file project builder</li>
+          <li><span class="fi">✅</span>Priority support</li>
+          <li><span class="fi">✅</span>Team sharing (up to 3)</li>
+          <li><span class="fi">✅</span>Custom AI instructions</li>
+        </ul>
+        <button class="plan-btn premium-btn" onclick="openCheckout('premium')">Get Premium — £49/mo</button>
+      </div>
+    </div>
+    <div class="stripe-note">🔒 Secure payment via Stripe</div>
+  </div>
+
+  <!-- SETTINGS -->
   <div class="screen" id="settingsScreen">
     <div class="settings-section">
-      <div class="settings-title">API Configuration</div>
+      <div class="settings-title">Account</div>
       <div class="settings-row">
-        <div>
-          <div class="row-label">Anthropic API Key</div>
-          <div class="row-sub">Stored locally on device</div>
-        </div>
-        <input type="password" class="settings-input" id="settingsKey"
-          placeholder="sk-ant-..."
-          oninput="updateKey(this.value)"
-        />
+        <div><div class="row-label">Email</div><div class="row-sub" id="settingsEmail">—</div></div>
       </div>
       <div class="settings-row">
-        <div>
-          <div class="row-label">Model</div>
-          <div class="row-sub">claude-sonnet-4</div>
-        </div>
-        <div style="font-size:0.65rem;color:var(--accent)">✓ Active</div>
+        <div class="row-label">Plan</div>
+        <div style="font-size:0.72rem;color:var(--accent)" id="settingsPlan">Free</div>
+      </div>
+      <div class="settings-row">
+        <button class="plan-btn pro-btn" style="font-size:0.72rem;padding:10px" onclick="switchTab('pricing')">View Plans & Upgrade</button>
       </div>
     </div>
-
     <div class="settings-section">
       <div class="settings-title">About</div>
-      <div class="settings-row">
-        <div class="row-label">Codelix</div>
-        <div style="font-size:0.65rem;color:var(--muted)">v1.0.0</div>
-      </div>
-      <div class="settings-row">
-        <div class="row-label">Powered by</div>
-        <div style="font-size:0.65rem;color:var(--accent)">Claude Sonnet 4</div>
-      </div>
-      <div class="settings-row">
-        <div class="row-label">Prompt Style</div>
-        <div style="font-size:0.65rem;color:var(--muted)">Claude Code DNA</div>
-      </div>
+      <div class="settings-row"><div class="row-label">Version</div><div style="font-size:0.65rem;color:var(--muted)">1.0.0</div></div>
+      <div class="settings-row"><div class="row-label">Powered by</div><div style="font-size:0.65rem;color:var(--accent)">Claude Sonnet 4</div></div>
     </div>
-
     <div class="settings-section">
-      <div class="settings-title">Data</div>
-      <div class="settings-row">
-        <button class="danger-btn" onclick="clearAll()">🗑️ Clear All Chats & Reset</button>
-      </div>
+      <div class="settings-title">Session</div>
+      <div class="settings-row"><button class="danger-btn" onclick="signOut()">🚪 Sign Out</button></div>
     </div>
-
     <div class="version-tag">Codelix • Built with Claude Code DNA</div>
   </div>
 
-  <!-- ── BOTTOM NAV ── -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" id="navChat" onclick="switchTab('chat')">
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav" id="bottomNav" style="display:none">
+    <button class="nav-btn" id="navDash" onclick="switchTab('dash')">
+      <span class="nav-icon">🏠</span>Home
+    </button>
+    <button class="nav-btn" id="navChat" onclick="switchTab('chat')">
       <span class="nav-icon">💬</span>Chat
+    </button>
+    <button class="nav-btn" id="navPricing" onclick="switchTab('pricing')">
+      <span class="nav-icon">⚡</span>Plans
     </button>
     <button class="nav-btn" id="navSettings" onclick="switchTab('settings')">
       <span class="nav-icon">⚙️</span>Settings
@@ -821,248 +507,277 @@ pre {
   </nav>
 </div>
 
-<!-- Toast -->
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Upgrade to Pro</div>
+    <div class="modal-sub" id="modalSub">Unlock unlimited coding power</div>
+    <div class="modal-plan-row">
+      <span class="modal-plan-name" id="modalPlanName">Pro Plan</span>
+      <span class="modal-plan-price" id="modalPlanPrice">£15/mo</span>
+    </div>
+    <button class="checkout-btn" id="checkoutBtn" onclick="processPayment()">Pay with Stripe</button>
+    <button class="modal-cancel" onclick="closeCheckout()">Cancel</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
-// ══════════════════════════════════════════
-//  ANIMATED BACKGROUND
-// ══════════════════════════════════════════
+// ══════════════════════════════════
+// SUPABASE CONFIG — replace with yours
+// ══════════════════════════════════
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlueWtkbHhudXlwdndpZnJzbWp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3Mjc2MjUsImV4cCI6MjA5NTMwMzYyNX0.esaH09n7kJcy2U-A8V4HLFdSA5rvLyQKVLScoDkeO0A';  
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ══════════════════════════════════
+// ANIMATED BACKGROUND
+// ══════════════════════════════════
 const canvas = document.getElementById('bgCanvas');
 const ctx = canvas.getContext('2d');
-let W, H, particles = [], lines = [];
+let W, H, particles = [];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+class Particle{constructor(){this.reset();}reset(){this.x=Math.random()*W;this.y=Math.random()*H;this.vx=(Math.random()-0.5)*0.4;this.vy=(Math.random()-0.5)*0.4;this.r=Math.random()*1.8+0.4;this.a=Math.random()*0.5+0.1;this.color=Math.random()>0.5?'0,240,255':'112,0,255';}update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>W)this.vx*=-1;if(this.y<0||this.y>H)this.vy*=-1;}draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(${this.color},${this.a})`;ctx.fill();}}
+const symbols=['{ }','//','=> ','()','[]','&&','++','**','</>','fn'];
+let floats=[];
+function initAll(){particles=[];const c=Math.min(60,Math.floor((W*H)/14000));for(let i=0;i<c;i++)particles.push(new Particle());floats=symbols.map(s=>({text:s,x:Math.random()*W,y:Math.random()*H,vy:-(Math.random()*0.3+0.1),a:Math.random()*0.06+0.02,size:Math.random()*6+9}));}
+function drawLines(){for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<120){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=`rgba(0,240,255,${(1-d/120)*0.12})`;ctx.lineWidth=0.5;ctx.stroke();}}}}
+function animate(){ctx.clearRect(0,0,W,H);drawLines();particles.forEach(p=>{p.update();p.draw();});floats.forEach(f=>{f.y+=f.vy;if(f.y<-20){f.y=H+20;f.x=Math.random()*W;}ctx.font=`${f.size}px JetBrains Mono`;ctx.fillStyle=`rgba(0,240,255,${f.a})`;ctx.fillText(f.text,f.x,f.y);});requestAnimationFrame(animate);}
+window.addEventListener('resize',()=>{resize();initAll();});
+resize();initAll();animate();
 
-function resize() {
-  W = canvas.width  = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-}
+// ══════════════════════════════════
+// STATE
+// ══════════════════════════════════
+const ANTHROPIC_KEY = 'YOUR_ANTHROPIC_KEY_HERE'; // Set your Anthropic key here
+const PLANS = { free:{name:'Basic Free',limit:10}, pro:{name:'Pro',limit:Infinity}, premium:{name:'Premium',limit:Infinity} };
+const STRIPE_LINKS = { pro:'https://buy.stripe.com/YOUR_PRO_LINK', premium:'https://buy.stripe.com/YOUR_PREMIUM_LINK' };
 
-class Particle {
-  constructor() { this.reset(); }
-  reset() {
-    this.x  = Math.random() * W;
-    this.y  = Math.random() * H;
-    this.vx = (Math.random() - 0.5) * 0.4;
-    this.vy = (Math.random() - 0.5) * 0.4;
-    this.r  = Math.random() * 1.8 + 0.4;
-    this.a  = Math.random() * 0.5 + 0.1;
-    this.color = Math.random() > 0.5 ? '0,240,255' : '112,0,255';
-  }
-  update() {
-    this.x += this.vx;
-    this.y += this.vy;
-    if (this.x < 0 || this.x > W) this.vx *= -1;
-    if (this.y < 0 || this.y > H) this.vy *= -1;
-  }
-  draw() {
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${this.color},${this.a})`;
-    ctx.fill();
-  }
-}
-
-function initParticles() {
-  particles = [];
-  const count = Math.min(60, Math.floor((W * H) / 14000));
-  for (let i = 0; i < count; i++) particles.push(new Particle());
-}
-
-function drawLines() {
-  const maxDist = 120;
-  for (let i = 0; i < particles.length; i++) {
-    for (let j = i + 1; j < particles.length; j++) {
-      const dx = particles[i].x - particles[j].x;
-      const dy = particles[i].y - particles[j].y;
-      const dist = Math.sqrt(dx*dx + dy*dy);
-      if (dist < maxDist) {
-        const alpha = (1 - dist / maxDist) * 0.12;
-        ctx.beginPath();
-        ctx.moveTo(particles[i].x, particles[i].y);
-        ctx.lineTo(particles[j].x, particles[j].y);
-        ctx.strokeStyle = `rgba(0,240,255,${alpha})`;
-        ctx.lineWidth = 0.5;
-        ctx.stroke();
-      }
-    }
-  }
-}
-
-// Floating code symbols
-const symbols = ['{ }', '//', '=>', '()', '[]', '&&', '++', '**', '</>'];
-let floats = [];
-
-function initFloats() {
-  floats = symbols.map((s, i) => ({
-    text: s, x: Math.random() * W, y: Math.random() * H,
-    vy: -(Math.random() * 0.3 + 0.1),
-    a: Math.random() * 0.06 + 0.02,
-    size: Math.random() * 6 + 9
-  }));
-}
-
-function drawFloats() {
-  floats.forEach(f => {
-    f.y += f.vy;
-    if (f.y < -20) { f.y = H + 20; f.x = Math.random() * W; }
-    ctx.font = `${f.size}px JetBrains Mono`;
-    ctx.fillStyle = `rgba(0,240,255,${f.a})`;
-    ctx.fillText(f.text, f.x, f.y);
-  });
-}
-
-function animate() {
-  ctx.clearRect(0, 0, W, H);
-  drawLines();
-  particles.forEach(p => { p.update(); p.draw(); });
-  drawFloats();
-  requestAnimationFrame(animate);
-}
-
-window.addEventListener('resize', () => { resize(); initParticles(); initFloats(); });
-resize(); initParticles(); initFloats(); animate();
-
-// ══════════════════════════════════════════
-//  APP STATE
-// ══════════════════════════════════════════
-const SYSTEM_PROMPT = `You are Codelix, an expert AI coding agent. You think and work like Claude Code — methodical, thorough, and autonomous.
-
-Your behavior:
-- You are an expert software engineer who writes complete, working, production-ready code
-- You ALWAYS complete the task fully before responding — never leave TODOs or placeholders without explanation
-- You think step by step before writing code
-- For app requests, you provide ALL files needed with clear file names and structure
-- You use modern best practices for every language and framework
-- You explain what you built clearly and concisely AFTER the code
-- You proactively fix issues you notice, even if not asked
-- For ambiguous requests, you make smart assumptions and state them
-- You handle errors gracefully in the code you write
-- You prefer clean, readable, maintainable code over clever tricks
-
-Supported tasks:
-- Build full web apps (React, Vue, HTML/CSS/JS, Next.js)
-- Build backend APIs (Node.js, Python/FastAPI/Flask, Go)
-- Write scripts and automation (Python, Bash, JS)
-- Mobile-friendly code and PWAs
-- Database schemas and queries (SQL, MongoDB)
-- Fix bugs and debug code
-- Explain and document code
-- Refactor and optimize existing code
-- Write tests
-
-Format rules:
-- Always put code in properly labeled code blocks with the language
-- Use file path comments at the top of each file: // filename.js
-- For multi-file projects, clearly separate each file
-- Keep explanations SHORT — lead with the code
-- Use inline code for small references
-
-You are direct, fast, and always finish what you start. Ship it.`;
-
-let apiKey = localStorage.getItem('codelix_key') || '';
+let currentUser = null;
+let userPlan = 'free';
+let msgCount = 0;
 let messages = [];
 let isLoading = false;
-let currentTab = 'setup';
 
-// Init
-window.addEventListener('load', () => {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
-  if (apiKey) {
-    document.getElementById('settingsKey').value = apiKey;
-    showTab('chat');
-  } else {
-    showTab('setup');
-  }
-});
+const SYSTEM_PROMPT = `You are Codelix, an expert AI coding agent. You think and work like Claude Code — methodical, thorough, and autonomous.
+- Write complete, working, production-ready code always
+- Never leave TODOs or placeholders without explanation
+- For app requests provide ALL files with clear filenames
+- Use modern best practices for every language
+- Explain what you built AFTER the code, keep it short
+- Proactively fix issues you notice
+- Use labeled code blocks with language specified
+- Lead with code. Be direct and always finish what you start.`;
 
-// ══════════════════════════════════════════
-//  API KEY
-// ══════════════════════════════════════════
-function validateKey(val) {
-  const dot = document.getElementById('keyDot');
-  if (val.startsWith('sk-ant-')) dot.className = 'dot ok';
-  else if (val.length > 0) dot.className = 'dot bad';
-  else dot.className = 'dot';
-}
+// ══════════════════════════════════
+// INIT
+// ══════════════════════════════════
+window.addEventListener('load', async () => {
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
-function updateKey(val) {
-  apiKey = val;
-  localStorage.setItem('codelix_key', val);
-}
-
-function startApp() {
-  const val = document.getElementById('setupKey').value.trim();
-  if (!val.startsWith('sk-ant-')) {
-    toast('⚠️ Enter a valid Anthropic API key');
+  // Check if Supabase is configured
+  if(SUPABASE_URL === 'YOUR_SUPABASE_URL') {
+    // Demo mode - skip auth
+    showScreen('landing');
     return;
   }
-  apiKey = val;
-  localStorage.setItem('codelix_key', val);
-  document.getElementById('settingsKey').value = val;
-  showTab('chat');
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if(session?.user) {
+    currentUser = session.user;
+    await loadUserData();
+    showLoggedIn();
+  } else {
+    showScreen('landing');
+  }
+
+  supabase.auth.onAuthStateChange(async (event, session) => {
+    if(event === 'SIGNED_IN' && session?.user) {
+      currentUser = session.user;
+      await loadUserData();
+      showLoggedIn();
+    } else if(event === 'SIGNED_OUT') {
+      currentUser = null;
+      showScreen('landing');
+      document.getElementById('bottomNav').style.display = 'none';
+    }
+  });
+});
+
+async function loadUserData() {
+  const today = new Date().toDateString();
+  const storedDate = localStorage.getItem('cx_date_' + currentUser.id);
+  if(storedDate !== today) {
+    msgCount = 0;
+    localStorage.setItem('cx_date_' + currentUser.id, today);
+    localStorage.setItem('cx_msgs_' + currentUser.id, '0');
+  } else {
+    msgCount = parseInt(localStorage.getItem('cx_msgs_' + currentUser.id) || '0');
+  }
+  userPlan = localStorage.getItem('cx_plan_' + currentUser.id) || 'free';
 }
 
-// ══════════════════════════════════════════
-//  NAVIGATION
-// ══════════════════════════════════════════
-function showTab(tab) {
-  currentTab = tab;
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+function showLoggedIn() {
+  const email = currentUser.email;
+  const name = currentUser.user_metadata?.full_name || email.split('@')[0];
 
-  if (tab === 'setup') {
-    document.getElementById('setupScreen').classList.add('active');
-    document.querySelector('.bottom-nav').style.display = 'none';
-  } else if (tab === 'chat') {
-    document.getElementById('chatScreen').classList.add('active');
-    document.getElementById('navChat').classList.add('active');
-    document.querySelector('.bottom-nav').style.display = 'flex';
-    setTimeout(() => scrollBottom(), 100);
-  } else if (tab === 'settings') {
-    document.getElementById('settingsScreen').classList.add('active');
-    document.getElementById('navSettings').classList.add('active');
-    document.querySelector('.bottom-nav').style.display = 'flex';
+  document.getElementById('dashGreeting').textContent = `HEY, ${name.toUpperCase().split(' ')[0]} 👋`;
+  document.getElementById('dashEmail').textContent = email;
+  document.getElementById('statMsgs').textContent = msgCount;
+  document.getElementById('statLimit').textContent = userPlan === 'free' ? '10' : '∞';
+
+  const planBadge = document.getElementById('dashPlanBadge');
+  planBadge.className = `dash-plan-badge badge-${userPlan}`;
+  planBadge.textContent = userPlan.toUpperCase();
+
+  document.getElementById('settingsEmail').textContent = email;
+  document.getElementById('settingsPlan').textContent = PLANS[userPlan].name;
+
+  document.getElementById('dashUpgrade').style.display = userPlan === 'free' ? 'flex' : 'none';
+
+  document.getElementById('hdrExport').style.display = 'flex';
+  document.getElementById('hdrNew').style.display = 'flex';
+  document.getElementById('bottomNav').style.display = 'flex';
+
+  if(userPlan === 'free') {
+    document.getElementById('planBanner').style.display = 'flex';
+    document.getElementById('msgCountLabel').textContent = msgCount;
   }
+
+  showScreen('dash');
+  setActiveNav('navDash');
+}
+
+// ══════════════════════════════════
+// AUTH
+// ══════════════════════════════════
+let authMode = 'signup';
+
+function showAuth(mode) {
+  authMode = mode;
+  document.getElementById('authError').classList.remove('show');
+  document.getElementById('authEmail').value = '';
+  document.getElementById('authPassword').value = '';
+  document.getElementById('authName').value = '';
+
+  if(mode === 'login') {
+    document.getElementById('authTitle').textContent = 'Welcome Back';
+    document.getElementById('authSub').textContent = 'Log in to your Codelix account';
+    document.getElementById('authSubmitBtn').textContent = 'LOG IN';
+    document.getElementById('nameField').style.display = 'none';
+    document.getElementById('authSwitch').innerHTML = `Don't have an account? <a onclick="showAuth('signup')">Sign up</a>`;
+  } else {
+    document.getElementById('authTitle').textContent = 'Create Account';
+    document.getElementById('authSub').textContent = 'Join Codelix and start building with AI';
+    document.getElementById('authSubmitBtn').textContent = 'CREATE ACCOUNT';
+    document.getElementById('nameField').style.display = 'flex';
+    document.getElementById('authSwitch').innerHTML = `Already have an account? <a onclick="showAuth('login')">Log in</a>`;
+  }
+  showScreen('auth');
+}
+
+async function submitAuth() {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const name = document.getElementById('authName').value.trim();
+  const btn = document.getElementById('authSubmitBtn');
+  const errEl = document.getElementById('authError');
+
+  if(!email || !password) { showAuthError('Please fill in all fields'); return; }
+  if(authMode === 'signup' && password.length < 6) { showAuthError('Password must be at least 6 characters'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Please wait...';
+  errEl.classList.remove('show');
+
+  try {
+    if(authMode === 'signup') {
+      const { error } = await supabase.auth.signUp({
+        email, password,
+        options: { data: { full_name: name } }
+      });
+      if(error) throw error;
+      toast('✅ Account created! Check your email to verify.');
+      showAuthError('Check your email to confirm your account', false);
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if(error) throw error;
+      // onAuthStateChange handles redirect
+    }
+  } catch(err) {
+    showAuthError(err.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = authMode === 'login' ? 'LOG IN' : 'CREATE ACCOUNT';
+}
+
+function showAuthError(msg, isError=true) {
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.color = isError ? 'var(--danger)' : 'var(--success)';
+  el.style.background = isError ? 'rgba(255,77,109,0.08)' : 'rgba(0,240,160,0.08)';
+  el.style.borderColor = isError ? 'rgba(255,77,109,0.2)' : 'rgba(0,240,160,0.2)';
+  el.classList.add('show');
+}
+
+async function signOut() {
+  await supabase.auth.signOut();
+  messages = [];
+  toast('👋 Signed out');
+}
+
+// ══════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name + 'Screen').classList.add('active');
+}
+
+function setActiveNav(id) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el) el.classList.add('active');
 }
 
 function switchTab(tab) {
-  if (!apiKey && tab !== 'settings') { toast('⚠️ Set your API key first'); showTab('setup'); return; }
-  showTab(tab);
+  if(!currentUser && SUPABASE_URL !== 'YOUR_SUPABASE_URL') {
+    showScreen('landing'); return;
+  }
+  const map = { dash:'dashScreen', chat:'chatScreen', pricing:'pricingScreen', settings:'settingsScreen' };
+  const navMap = { dash:'navDash', chat:'navChat', pricing:'navPricing', settings:'navSettings' };
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(map[tab]).classList.add('active');
+  setActiveNav(navMap[tab]);
+  if(tab === 'chat') setTimeout(() => scrollBottom(), 100);
 }
 
-// ══════════════════════════════════════════
-//  CHAT
-// ══════════════════════════════════════════
-function handleKey(e) {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
-}
-
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
-}
-
-function useChip(el) {
-  const input = document.getElementById('msgInput');
-  input.value = el.textContent;
-  autoResize(input);
-  input.focus();
-}
+// ══════════════════════════════════
+// CHAT
+// ══════════════════════════════════
+function handleKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+function useChip(el){const i=document.getElementById('msgInput');i.value=el.textContent;autoResize(i);i.focus();}
 
 async function send() {
   const input = document.getElementById('msgInput');
   const text = input.value.trim();
-  if (!text || isLoading) return;
-  if (!apiKey) { toast('⚠️ Add API key in Settings'); return; }
+  if(!text || isLoading) return;
 
-  // Remove welcome
+  if(userPlan === 'free' && msgCount >= 10) {
+    toast('🔒 Daily limit reached — upgrade!');
+    switchTab('pricing');
+    return;
+  }
+
   const w = document.getElementById('chatWelcome');
-  if (w) w.remove();
+  if(w) w.remove();
 
   addMsg('user', text);
-  messages.push({ role: 'user', content: text });
+  messages.push({ role:'user', content:text });
   input.value = ''; input.style.height = 'auto';
   setLoading(true);
   const tid = addThinking();
@@ -1071,196 +786,78 @@ async function send() {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
+        'Content-Type':'application/json',
+        'x-api-key': ANTHROPIC_KEY,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
       },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 4096,
-        system: SYSTEM_PROMPT,
-        messages
-      })
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:4096, system:SYSTEM_PROMPT, messages })
     });
-
     removeThinking(tid);
-
-    if (!res.ok) {
-      const e = await res.json();
-      throw new Error(e.error?.message || `Error ${res.status}`);
-    }
-
+    if(!res.ok){ const e=await res.json(); throw new Error(e.error?.message||`Error ${res.status}`); }
     const data = await res.json();
     const reply = data.content[0].text;
-    messages.push({ role: 'assistant', content: reply });
+    messages.push({ role:'assistant', content:reply });
     addMsg('ai', reply);
 
-  } catch (err) {
+    if(userPlan === 'free') {
+      msgCount++;
+      if(currentUser) {
+        localStorage.setItem('cx_msgs_' + currentUser.id, msgCount);
+        document.getElementById('statMsgs').textContent = msgCount;
+      }
+      document.getElementById('msgCountLabel').textContent = msgCount;
+      if(msgCount >= 8) toast(`⚠️ ${10 - msgCount} free messages left`);
+    }
+  } catch(err) {
     removeThinking(tid);
     addErrMsg(err.message);
   }
-
   setLoading(false);
 }
 
 function addMsg(role, content) {
   const msgs = document.getElementById('messages');
   const div = document.createElement('div');
-  div.className = `msg ${role === 'user' ? 'user' : ''}`;
-  div.innerHTML = `
-    <div class="av ${role === 'user' ? 'user' : 'ai'}">${role === 'user' ? 'U' : '⚡'}</div>
-    <div class="bubble">${role === 'user' ? esc(content) : fmt(content)}</div>
-  `;
-  msgs.appendChild(div);
-  scrollBottom();
+  div.className = `msg ${role==='user'?'user':''}`;
+  div.innerHTML = `<div class="av ${role==='user'?'user':'ai'}">${role==='user'?'U':'⚡'}</div><div class="bubble">${role==='user'?esc(content):fmt(content)}</div>`;
+  msgs.appendChild(div); scrollBottom();
 }
-
 function addErrMsg(msg) {
   const msgs = document.getElementById('messages');
   const div = document.createElement('div');
   div.className = 'msg';
-  div.innerHTML = `
-    <div class="av ai">⚡</div>
-    <div class="err-bubble">❌ ${esc(msg)}</div>
-  `;
-  msgs.appendChild(div);
-  scrollBottom();
+  div.innerHTML = `<div class="av ai">⚡</div><div class="err-bubble">❌ ${esc(msg)}</div>`;
+  msgs.appendChild(div); scrollBottom();
 }
+let tid=0;
+function addThinking(){const id='th'+(++tid);const msgs=document.getElementById('messages');const div=document.createElement('div');div.className='msg';div.id=id;div.innerHTML=`<div class="av ai">⚡</div><div class="thinking-bubble"><div class="dots"><span></span><span></span><span></span></div>thinking...</div>`;msgs.appendChild(div);scrollBottom();return id;}
+function removeThinking(id){const el=document.getElementById(id);if(el)el.remove();}
+function setLoading(val){isLoading=val;document.getElementById('sendBtn').disabled=val;}
+function scrollBottom(){const m=document.getElementById('messages');m.scrollTop=m.scrollHeight;}
 
-let tid = 0;
-function addThinking() {
-  const id = 'th' + (++tid);
-  const msgs = document.getElementById('messages');
-  const div = document.createElement('div');
-  div.className = 'msg'; div.id = id;
-  div.innerHTML = `
-    <div class="av ai">⚡</div>
-    <div class="thinking-bubble">
-      <div class="dots"><span></span><span></span><span></span></div>
-      thinking...
-    </div>
-  `;
-  msgs.appendChild(div);
-  scrollBottom();
-  return id;
-}
-
-function removeThinking(id) {
-  const el = document.getElementById(id);
-  if (el) el.remove();
-}
-
-function setLoading(val) {
-  isLoading = val;
-  document.getElementById('sendBtn').disabled = val;
-}
-
-function scrollBottom() {
-  const msgs = document.getElementById('messages');
-  msgs.scrollTop = msgs.scrollHeight;
-}
-
-// ── Format AI message ──
 function fmt(text) {
-  // Code blocks
-  text = text.replace(/```(\w+)?\n?([\s\S]*?)```/g, (_, lang, code) => {
-    const l = lang || 'code';
-    return `<div class="code-block">
-      <div class="code-top">
-        <span class="code-lang">${l}</span>
-        <div class="code-btns">
-          <button class="cbtn" onclick="copyCode(this)">Copy</button>
-          <button class="cbtn" onclick="dlCode(this,'${l}')">Save</button>
-        </div>
-      </div>
-      <pre><code>${esc(code.trim())}</code></pre>
-    </div>`;
-  });
-  // Inline code
-  text = text.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-  // Bold
-  text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-  // Newlines
-  text = text.replace(/\n/g, '<br>');
+  text=text.replace(/```(\w+)?\n?([\s\S]*?)```/g,(_,lang,code)=>{const l=lang||'code';return `<div class="code-block"><div class="code-top"><span class="code-lang">${l}</span><div class="code-btns"><button class="cbtn" onclick="copyCode(this)">Copy</button><button class="cbtn" onclick="dlCode(this,'${l}')">Save</button></div></div><pre><code>${esc(code.trim())}</code></pre></div>`;});
+  text=text.replace(/`([^`\n]+)`/g,'<code>$1</code>');
+  text=text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  text=text.replace(/\n/g,'<br>');
   return text;
 }
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function copyCode(btn){const c=btn.closest('.code-block').querySelector('code').textContent;navigator.clipboard.writeText(c).then(()=>{btn.textContent='✓';setTimeout(()=>btn.textContent='Copy',2000);});}
+function dlCode(btn,lang){const code=btn.closest('.code-block').querySelector('code').textContent;const exts={javascript:'js',js:'js',typescript:'ts',python:'py',html:'html',css:'css',jsx:'jsx',tsx:'tsx',java:'java',rust:'rs',go:'go',cpp:'cpp',bash:'sh',shell:'sh',sql:'sql',json:'json',yaml:'yml',react:'jsx'};const ext=exts[lang?.toLowerCase()]||'txt';const blob=new Blob([code],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`codelix-${Date.now()}.${ext}`;a.click();toast('✅ File saved!');}
 
-function esc(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+function newChat(){messages=[];document.getElementById('messages').innerHTML=`<div class="chat-welcome" id="chatWelcome"><div class="w-icon">⚡</div><h2>CODELIX</h2><p>Ask me to build an app, fix a bug, or write any code.</p><div class="chips"><div class="chip" onclick="useChip(this)">Build a React app</div><div class="chip" onclick="useChip(this)">Create Python API</div><div class="chip" onclick="useChip(this)">Fix my bug</div><div class="chip" onclick="useChip(this)">Write a Node server</div><div class="chip" onclick="useChip(this)">Build landing page</div><div class="chip" onclick="useChip(this)">Explain this code</div></div></div>`;switchTab('chat');toast('✨ New chat');}
+function exportChat(){if(!messages.length){toast('⚠️ Nothing to export');return;}const txt=messages.map(m=>`[${m.role.toUpperCase()}]\n${m.content}`).join('\n\n---\n\n');const blob=new Blob([txt],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`codelix-${Date.now()}.txt`;a.click();toast('✅ Exported!');}
 
-// ── Code actions ──
-function copyCode(btn) {
-  const code = btn.closest('.code-block').querySelector('code').textContent;
-  navigator.clipboard.writeText(code).then(() => {
-    btn.textContent = '✓ Done';
-    setTimeout(() => btn.textContent = 'Copy', 2000);
-  });
-}
+// PRICING
+function openCheckout(plan){const prices={pro:'£15/mo',premium:'£49/mo'};const names={pro:'Pro Plan',premium:'Premium Plan'};document.getElementById('modalTitle').textContent=`Upgrade to ${plan==='pro'?'Pro':'Premium'}`;document.getElementById('modalSub').textContent=plan==='pro'?'Unlock unlimited coding power':'Everything — maximum power';document.getElementById('modalPlanName').textContent=names[plan];document.getElementById('modalPlanPrice').textContent=prices[plan];document.getElementById('checkoutBtn').onclick=()=>processPayment(plan);document.getElementById('modalOverlay').classList.add('show');}
+function closeCheckout(){document.getElementById('modalOverlay').classList.remove('show');}
+function closeModal(e){if(e.target===document.getElementById('modalOverlay'))closeCheckout();}
+function processPayment(plan){closeCheckout();toast('Redirecting to Stripe...');setTimeout(()=>window.open(STRIPE_LINKS[plan],'_blank'),500);}
 
-function dlCode(btn, lang) {
-  const code = btn.closest('.code-block').querySelector('code').textContent;
-  const exts = { javascript:'js', js:'js', typescript:'ts', python:'py', html:'html', css:'css', jsx:'jsx', tsx:'tsx', java:'java', rust:'rs', go:'go', cpp:'cpp', bash:'sh', shell:'sh', sql:'sql', json:'json', yaml:'yml', react:'jsx' };
-  const ext = exts[lang?.toLowerCase()] || 'txt';
-  const blob = new Blob([code], { type: 'text/plain' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `codelix-${Date.now()}.${ext}`;
-  a.click();
-  toast('✅ File saved!');
-}
-
-// ── Chat controls ──
-function newChat() {
-  messages = [];
-  const msgs = document.getElementById('messages');
-  msgs.innerHTML = `
-    <div class="chat-welcome" id="chatWelcome">
-      <div class="w-icon">⚡</div>
-      <h2>CODELIX</h2>
-      <p>Ask me to build an app, fix a bug, or write any code. I work like Claude Code — autonomous and thorough.</p>
-      <div class="chips">
-        <div class="chip" onclick="useChip(this)">Build a React app</div>
-        <div class="chip" onclick="useChip(this)">Create Python API</div>
-        <div class="chip" onclick="useChip(this)">Fix my bug</div>
-        <div class="chip" onclick="useChip(this)">Write a Node server</div>
-        <div class="chip" onclick="useChip(this)">Build landing page</div>
-        <div class="chip" onclick="useChip(this)">Explain this code</div>
-      </div>
-    </div>`;
-  showTab('chat');
-  toast('✨ New chat started');
-}
-
-function exportChat() {
-  if (!messages.length) { toast('⚠️ Nothing to export'); return; }
-  const txt = messages.map(m => `[${m.role.toUpperCase()}]\n${m.content}`).join('\n\n---\n\n');
-  const blob = new Blob([txt], { type: 'text/plain' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `codelix-${Date.now()}.txt`;
-  a.click();
-  toast('✅ Chat exported!');
-}
-
-function clearAll() {
-  if (!confirm('Clear all chats and reset Codelix?')) return;
-  localStorage.clear();
-  apiKey = '';
-  messages = [];
-  showTab('setup');
-  document.querySelector('.bottom-nav').style.display = 'none';
-  toast('🗑️ Reset complete');
-}
-
-// ── Toast ──
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
-}
+// TOAST
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 </script>
 </body>
 </html>
